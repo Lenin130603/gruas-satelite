@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Configuracion;
+use App\Models\Documento;
 use App\Models\TasaBcv;
 use App\Models\Vehiculo;
 use Illuminate\Http\Request;
@@ -12,9 +13,19 @@ class BuscadorController extends Controller
 {
     public function index()
     {
+        // 1. Traer los documentos
+        $documentos = Documento::orderBy('fecha_publicacion', 'desc')->get();
+
+        // 2. Traer los vehículos paginados (50 por página) <-- ESTO FALTABA
+        $vehiculos = Vehiculo::select('placa', 'marca', 'modelo', 'anio', 'color', 'estado_publico')
+                             ->orderBy('id', 'desc')
+                             ->paginate(50);
+
         return Inertia::render('Buscador/Index', [
             'whatsapp' => Configuracion::obtener('whatsapp_fijo', ''),
             'tasaBcv' => TasaBcv::actual()?->tasa ?? 0,
+            'documentos' => $documentos,
+            'vehiculos' => $vehiculos, // <-- ESTO TAMBIÉN FALTABA
         ]);
     }
 

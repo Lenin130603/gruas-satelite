@@ -1,12 +1,19 @@
 <script setup lang="ts">
-import { Head, useForm, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { Head, useForm, usePage, Link } from '@inertiajs/vue3';
+import { computed, ref, onMounted, defineAsyncComponent } from 'vue';
 
+// Carga asíncrona del visor de PDF para evitar errores en SSR
+const VuePdfEmbed = defineAsyncComponent(() => import('vue-pdf-embed'));
+
+// Propiedades que vienen desde el BuscadorController
 defineProps<{
     whatsapp: string;
     tasaBcv: number;
+    documentos: Array<{ id: number; titulo: string; ruta_pdf: string; fecha_publicacion: string }>;
+    vehiculos: any; // Paginador de Laravel
 }>();
 
+// Lógica del formulario de búsqueda
 const form = useForm({
     termino: '',
 });
@@ -15,39 +22,50 @@ const enviar = () => {
     form.post('/buscar');
 };
 
+// Manejo de errores de Laravel (flash messages)
 const flashError = computed(() => (usePage().props.flash as any)?.error ?? null);
+
+// Variables de estado para el modal del PDF y el SSR
+const pdfSeleccionado = ref<string | null>(null);
+const isClient = ref(false);
+
+onMounted(() => {
+    isClient.value = true;
+});
 </script>
 
 <template>
     <Head title="Consulta de Vehículos - Grúas Satélite" />
 
-    <div class="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center p-4">
+    <div class="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex flex-col items-center pt-10 pb-20 px-4">
+        
+        <!-- SECCIÓN DEL BUSCADOR -->
         <div class="w-full max-w-2xl">
             <!-- LOGO -->
-            <div class="flex justify-center mb-6">
+            <div class="flex justify-center mb-4 md:mb-6">
                 <img
                     src="/images/logo.png"
                     alt="Grúas Satélite C.A."
-                    class="h-20 md:h-24 w-auto"
+                    class="h-16 md:h-24 w-auto"
                 />
             </div>
 
-            <div class="text-center mb-8">
-                <p class="text-slate-300 text-lg">
+            <div class="text-center mb-6 md:mb-8">
+                <p class="text-slate-300 text-base md:text-lg">
                     Consulta de vehículos depositados
                 </p>
             </div>
 
-            <div class="bg-white rounded-2xl shadow-2xl p-8">
-                <!-- Alerta de error (throttle o no encontrado) -->
-                <div v-if="flashError" class="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3">
+            <!-- TARJETA DE BÚSQUEDA -->
+            <div class="bg-white rounded-2xl shadow-2xl p-5 md:p-8">
+                <div v-if="flashError" class="mb-5 md:mb-6 p-3 md:p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3">
                     <svg class="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
                     </svg>
-                    <p class="text-red-700 font-medium">{{ flashError }}</p>
+                    <p class="text-red-700 font-medium text-sm md:text-base">{{ flashError }}</p>
                 </div>
 
-                <form @submit.prevent="enviar" class="space-y-6">
+                <form @submit.prevent="enviar" class="space-y-5 md:space-y-6">
                     <div>
                         <label for="termino" class="block text-sm font-medium text-slate-700 mb-2">
                             Placa o Serial de Carrocería
@@ -57,7 +75,7 @@ const flashError = computed(() => (usePage().props.flash as any)?.error ?? null)
                             v-model="form.termino"
                             type="text"
                             placeholder="Ej: 571-DBZ o FJ45-949544"
-                            class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-lg uppercase text-slate-900 bg-white placeholder:text-slate-400"
+                            class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-base md:text-lg uppercase text-slate-900 bg-white placeholder:text-slate-400"
                             autocomplete="off"
                             autofocus
                         />
@@ -69,17 +87,146 @@ const flashError = computed(() => (usePage().props.flash as any)?.error ?? null)
                     <button
                         type="submit"
                         :disabled="form.processing"
-                        class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white font-semibold py-3 px-6 rounded-lg transition text-lg"
+                        class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white font-semibold py-3 px-6 rounded-lg transition text-base md:text-lg"
                     >
                         {{ form.processing ? 'Buscando...' : 'Buscar Vehículo' }}
                     </button>
                 </form>
             </div>
 
-            <div class="mt-6 text-center text-sm text-slate-400">
+            <!-- INFO EXTRA -->
+            <div class="mt-4 md:mt-6 text-center text-xs md:text-sm text-slate-400">
                 <p>Si necesita información adicional, comuníquese por WhatsApp</p>
                 <p v-if="tasaBcv > 0" class="mt-1">Tasa BCV del día: {{ tasaBcv }} Bs/$</p>
             </div>
         </div>
+
+        <!-- SECCIÓN DE AVISOS JUDICIALES -->
+        <div v-if="documentos && documentos.length > 0" class="w-full max-w-4xl mt-12 md:mt-16">
+            <h2 class="text-xl md:text-2xl font-bold mb-6 text-white text-center flex items-center justify-center gap-2">
+                📄 Comunicados Oficiales y Avisos Judiciales
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+                <div 
+                    v-for="doc in documentos" 
+                    :key="doc.id" 
+                    class="bg-white rounded-xl shadow-lg p-5 flex flex-col justify-between border-t-4 border-blue-500 hover:-translate-y-1 transition-transform duration-200"
+                >
+                    <div>
+                        <span class="text-red-600 font-bold text-xs uppercase tracking-wider">PDF Oficial</span>
+                        <h3 class="font-semibold text-slate-800 mt-2 leading-tight">{{ doc.titulo }}</h3>
+                        <p class="text-sm text-slate-500 mt-2">Publicado: {{ doc.fecha_publicacion }}</p>
+                    </div>
+                    <button 
+                        @click="pdfSeleccionado = '/storage/' + doc.ruta_pdf"
+                        class="mt-5 w-full bg-blue-50 text-blue-700 font-medium py-2 rounded-lg hover:bg-blue-100 transition-colors"
+                    >
+                        Ver Documento
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- LISTA COMPLETA DE VEHÍCULOS (ELEGANTE)     -->
+        <!-- ========================================== -->
+        <div class="w-full max-w-6xl mt-12 md:mt-16">
+            <div class="bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200">
+                <!-- Cabecera de la tabla -->
+                <div class="p-6 bg-white border-b border-slate-200 flex flex-col md:flex-row justify-between items-center gap-4">
+                    <div>
+                        <h2 class="text-2xl font-extrabold text-slate-800 tracking-tight">Listado de Vehículos</h2>
+                        <p class="text-slate-500 text-sm mt-1">Consulta pública de unidades depositadas</p>
+                    </div>
+                    <span class="bg-blue-50 text-blue-700 border border-blue-100 text-sm font-bold px-4 py-1.5 rounded-full">
+                        Total: {{ vehiculos?.total || 0 }} registros
+                    </span>
+                </div>
+
+                <!-- Tabla -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                                <th class="py-4 px-6 font-bold">Placa</th>
+                                <th class="py-4 px-6 font-bold">Marca</th>
+                                <th class="py-4 px-6 font-bold">Modelo</th>
+                                <th class="py-4 px-6 font-bold text-center">Año</th>
+                                <th class="py-4 px-6 font-bold">Color</th>
+                                <th class="py-4 px-6 font-bold text-center">Estatus</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <template v-if="vehiculos && vehiculos.data">
+                                <tr v-for="(v, index) in vehiculos.data" :key="index" class="hover:bg-slate-50 transition-colors duration-150">
+                                    <!-- Placa con estilo tipo "matrícula" -->
+                                    <td class="py-3 px-6">
+                                        <span class="inline-block bg-slate-100 text-slate-800 font-mono font-bold px-2 py-1 rounded border border-slate-300 text-sm">
+                                            {{ v.placa || 'S/PLACAS' }}
+                                        </span>
+                                    </td>
+                                    <td class="py-3 px-6 text-slate-700 font-medium text-sm">{{ v.marca || '-' }}</td>
+                                    <td class="py-3 px-6 text-slate-600 text-sm">{{ v.modelo || '-' }}</td>
+                                    <td class="py-3 px-6 text-slate-600 text-sm text-center">{{ v.anio || '-' }}</td>
+                                    <td class="py-3 px-6 text-slate-600 text-sm capitalize">{{ v.color || '-' }}</td>
+                                    <td class="py-3 px-6 text-center">
+                                        <!-- Badge más elegante -->
+                                        <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-2.5 py-1 rounded-md uppercase tracking-wide">
+                                            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
+                                            {{ v.estado_publico || 'Depositado' }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            </template>
+                            <!-- Si no hay datos -->
+                            <tr v-if="!vehiculos?.data?.length">
+                                <td colspan="6" class="py-10 text-center text-slate-500">No hay vehículos registrados en este momento.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Paginación Moderna -->
+                <div v-if="vehiculos && vehiculos.links" class="p-5 bg-white border-t border-slate-200 flex flex-wrap justify-center gap-1.5">
+                    <template v-for="(link, i) in vehiculos.links" :key="i">
+                        <!-- Botones clickeables -->
+                        <Link 
+                            v-if="link.url" 
+                            :href="link.url" 
+                            class="min-w-[36px] h-9 flex items-center justify-center px-3 text-sm font-medium rounded-full transition-all duration-200"
+                            :class="link.active ? 'bg-blue-600 text-white shadow-md shadow-blue-200' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:border-slate-300'"
+                        >
+                            <!-- SOLUCIÓN: El span dentro del Link -->
+                            <span v-html="link.label"></span>
+                        </Link>
+                        
+                        <!-- Botones deshabilitados (...) -->
+                        <span 
+                            v-else 
+                            class="min-w-[36px] h-9 flex items-center justify-center px-3 text-sm font-medium rounded-full bg-slate-50 text-slate-400 cursor-not-allowed border border-transparent"
+                            v-html="link.label"
+                        ></span>
+                    </template>
+                </div>
+            </div>
+        </div>
+        <!-- FIN DE LA LISTA DE VEHÍCULOS -->
+
+        <!-- ========================================== -->
+        <!-- MODAL PARA VER EL PDF                      -->
+        <!-- ========================================== -->
+        <div v-if="isClient && pdfSeleccionado" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50 p-4 md:p-8">
+            <div class="bg-white rounded-xl w-full max-w-4xl h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+                <div class="p-4 border-b flex justify-between items-center bg-gray-50">
+                    <h3 class="font-bold text-gray-700">Visor de Documento Oficial</h3>
+                    <button @click="pdfSeleccionado = null" class="text-gray-500 hover:text-red-600 font-bold text-2xl leading-none">&times;</button>
+                </div>
+                <div class="flex-1 overflow-auto p-2 md:p-4 bg-gray-300 flex justify-center">
+                    <VuePdfEmbed :source="pdfSeleccionado" class="w-full shadow-lg mx-auto" />
+                </div>
+            </div>
+        </div>
+
     </div>
 </template>
