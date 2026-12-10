@@ -94,9 +94,8 @@ onMounted(() => {
                 </form>
             </div>
 
-            <!-- INFO EXTRA -->
+            <!-- INFO EXTRA (Sin texto de WhatsApp) -->
             <div class="mt-4 md:mt-6 text-center text-xs md:text-sm text-slate-400">
-                <p>Si necesita información adicional, comuníquese por WhatsApp</p>
                 <p v-if="tasaBcv > 0" class="mt-1">Tasa BCV del día: {{ tasaBcv }} Bs/$</p>
             </div>
         </div>
@@ -172,6 +171,7 @@ onMounted(() => {
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                                <th class="py-4 px-4 font-bold">N°</th> <!-- NUEVA COLUMNA -->
                                 <th class="py-4 px-4 font-bold">Placa</th>
                                 <th class="py-4 px-4 font-bold">Serial Carrocería</th>
                                 <th class="py-4 px-4 font-bold">Marca / Modelo</th>
@@ -186,6 +186,14 @@ onMounted(() => {
                         <tbody class="divide-y divide-slate-100">
                             <template v-if="vehiculos && vehiculos.data">
                                 <tr v-for="(v, index) in vehiculos.data" :key="index" class="hover:bg-slate-50 transition-colors duration-150">
+                                    
+                                    <!-- Número de Registro -->
+                                    <td class="py-3 px-4 align-top">
+                                        <span class="text-slate-600 text-sm font-medium">
+                                            {{ v.numero_registro || '-' }}
+                                        </span>
+                                    </td>
+
                                     <!-- Placa -->
                                     <td class="py-3 px-4 align-top">
                                         <span class="inline-block bg-slate-100 text-slate-800 font-mono font-bold px-2 py-1 rounded border border-slate-300 text-xs md:text-sm whitespace-nowrap">
@@ -236,9 +244,9 @@ onMounted(() => {
                                     </td>
                                 </tr>
                             </template>
-                            <!-- Si no hay datos -->
+                            <!-- Si no hay datos (Actualizado a 10 columnas) -->
                             <tr v-if="!vehiculos?.data?.length">
-                                <td colspan="9" class="py-10 text-center text-slate-500">No hay vehículos registrados en este momento.</td>
+                                <td colspan="10" class="py-10 text-center text-slate-500">No hay vehículos registrados en este momento.</td>
                             </tr>
                         </tbody>
                     </table>

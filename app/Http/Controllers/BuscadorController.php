@@ -15,7 +15,9 @@ class BuscadorController extends Controller
     {
         $documentos = Documento::orderBy('fecha_publicacion', 'desc')->get();
 
+        // AÑADIDO: numero_registro y orden ascendente (del más antiguo al más nuevo)
         $vehiculos = Vehiculo::select(
+            'numero_registro', 
             'placa', 
             'serial_carroceria', 
             'marca', 
@@ -27,10 +29,10 @@ class BuscadorController extends Controller
             'motivo', 
             'a_orden_de'
         )
-        ->orderBy('id', 'desc')
+        ->orderBy('numero_registro', 'asc') // <-- Orden ascendente
         ->paginate(50);
 
-        // CORREGIDO: Asignamos a una nueva propiedad para no romper el cast de fecha
+        // Formatear la fecha de ingreso para que Vue la muestre bonita (dd/mm/yyyy)
         $vehiculos->getCollection()->transform(function ($vehiculo) {
             $vehiculo->ingreso_formateado = $vehiculo->ingreso ? $vehiculo->ingreso->format('d/m/Y') : null;
             return $vehiculo;
@@ -67,6 +69,7 @@ class BuscadorController extends Controller
 
         return Inertia::render('Buscador/Resultado', [
             'vehiculo' => [
+                'numero_registro' => $vehiculo->numero_registro, // Añadido por si lo quieres usar en el resultado
                 'placa' => $vehiculo->placa ?? 'S/PLACAS',
                 'serial_carroceria' => $vehiculo->serial_carroceria,
                 'marca' => $vehiculo->marca,
