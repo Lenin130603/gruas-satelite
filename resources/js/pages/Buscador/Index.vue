@@ -101,7 +101,9 @@ onMounted(() => {
             </div>
         </div>
 
-        <!-- SECCIÓN DE AVISOS JUDICIALES -->
+        <!-- ========================================== -->
+        <!-- SECCIÓN DE AVISOS JUDICIALES (CON BOTONES) -->
+        <!-- ========================================== -->
         <div v-if="documentos && documentos.length > 0" class="w-full max-w-4xl mt-12 md:mt-16">
             <h2 class="text-xl md:text-2xl font-bold mb-6 text-white text-center flex items-center justify-center gap-2">
                 📄 Comunicados Oficiales y Avisos Judiciales
@@ -118,20 +120,41 @@ onMounted(() => {
                         <h3 class="font-semibold text-slate-800 mt-2 leading-tight">{{ doc.titulo }}</h3>
                         <p class="text-sm text-slate-500 mt-2">Publicado: {{ doc.fecha_publicacion }}</p>
                     </div>
-                    <button 
-                        @click="pdfSeleccionado = '/storage/' + doc.ruta_pdf"
-                        class="mt-5 w-full bg-blue-50 text-blue-700 font-medium py-2 rounded-lg hover:bg-blue-100 transition-colors"
-                    >
-                        Ver Documento
-                    </button>
+                    
+                    <!-- BOTONES DE ACCIÓN -->
+                    <div class="mt-5 flex gap-2">
+                        <!-- Botón Ver -->
+                        <button 
+                            @click="pdfSeleccionado = '/storage/' + doc.ruta_pdf"
+                            class="flex-1 bg-blue-50 text-blue-700 font-medium py-2 rounded-lg hover:bg-blue-100 transition-colors text-sm flex items-center justify-center gap-1"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
+                            Ver
+                        </button>
+                        
+                        <!-- Botón Descargar -->
+                        <a 
+                            :href="'/storage/' + doc.ruta_pdf" 
+                            download
+                            class="flex-1 bg-slate-100 text-slate-700 font-medium py-2 rounded-lg hover:bg-slate-200 transition-colors text-sm flex items-center justify-center gap-1"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            Descargar
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
 
         <!-- ========================================== -->
-        <!-- LISTA COMPLETA DE VEHÍCULOS (ELEGANTE)     -->
+        <!-- LISTA COMPLETA DE VEHÍCULOS (ACTUALIZADA)  -->
         <!-- ========================================== -->
-        <div class="w-full max-w-6xl mt-12 md:mt-16">
+        <div class="w-full max-w-7xl mt-12 md:mt-16">
             <div class="bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200">
                 <!-- Cabecera de la tabla -->
                 <div class="p-6 bg-white border-b border-slate-200 flex flex-col md:flex-row justify-between items-center gap-4">
@@ -149,30 +172,64 @@ onMounted(() => {
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
-                                <th class="py-4 px-6 font-bold">Placa</th>
-                                <th class="py-4 px-6 font-bold">Marca</th>
-                                <th class="py-4 px-6 font-bold">Modelo</th>
-                                <th class="py-4 px-6 font-bold text-center">Año</th>
-                                <th class="py-4 px-6 font-bold">Color</th>
-                                <th class="py-4 px-6 font-bold text-center">Estatus</th>
+                                <th class="py-4 px-4 font-bold">Placa</th>
+                                <th class="py-4 px-4 font-bold">Serial Carrocería</th>
+                                <th class="py-4 px-4 font-bold">Marca / Modelo</th>
+                                <th class="py-4 px-4 font-bold text-center">Año</th>
+                                <th class="py-4 px-4 font-bold text-center">Ingreso</th>
+                                <th class="py-4 px-4 font-bold">Color</th>
+                                <th class="py-4 px-4 font-bold">Motivo</th>
+                                <th class="py-4 px-4 font-bold">A la Orden De</th>
+                                <th class="py-4 px-4 font-bold text-center">Estatus</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             <template v-if="vehiculos && vehiculos.data">
                                 <tr v-for="(v, index) in vehiculos.data" :key="index" class="hover:bg-slate-50 transition-colors duration-150">
-                                    <!-- Placa con estilo tipo "matrícula" -->
-                                    <td class="py-3 px-6">
-                                        <span class="inline-block bg-slate-100 text-slate-800 font-mono font-bold px-2 py-1 rounded border border-slate-300 text-sm">
+                                    <!-- Placa -->
+                                    <td class="py-3 px-4 align-top">
+                                        <span class="inline-block bg-slate-100 text-slate-800 font-mono font-bold px-2 py-1 rounded border border-slate-300 text-xs md:text-sm whitespace-nowrap">
                                             {{ v.placa || 'S/PLACAS' }}
                                         </span>
                                     </td>
-                                    <td class="py-3 px-6 text-slate-700 font-medium text-sm">{{ v.marca || '-' }}</td>
-                                    <td class="py-3 px-6 text-slate-600 text-sm">{{ v.modelo || '-' }}</td>
-                                    <td class="py-3 px-6 text-slate-600 text-sm text-center">{{ v.anio || '-' }}</td>
-                                    <td class="py-3 px-6 text-slate-600 text-sm capitalize">{{ v.color || '-' }}</td>
-                                    <td class="py-3 px-6 text-center">
-                                        <!-- Badge más elegante -->
-                                        <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-2.5 py-1 rounded-md uppercase tracking-wide">
+                                    
+                                    <!-- Serial Carrocería -->
+                                    <td class="py-3 px-4 align-top">
+                                        <span class="text-slate-700 font-mono text-xs md:text-sm">
+                                            {{ v.serial_carroceria || '-' }}
+                                        </span>
+                                    </td>
+
+                                    <!-- Marca y Modelo juntos -->
+                                    <td class="py-3 px-4 text-slate-700 text-sm align-top min-w-[120px]">
+                                        <span class="font-medium">{{ v.marca || '-' }}</span><br>
+                                        <span class="text-slate-500 text-xs">{{ v.modelo || '-' }}</span>
+                                    </td>
+                                    
+                                    <!-- Año -->
+                                    <td class="py-3 px-4 text-slate-600 text-sm text-center align-top">{{ v.anio || '-' }}</td>
+                                    
+                                    <!-- Ingreso (Fecha) -->
+                                    <td class="py-3 px-4 text-slate-600 text-sm text-center align-top whitespace-nowrap">
+                                       {{ v.ingreso_formateado || '-' }}
+                                    </td>
+                                    
+                                    <!-- Color -->
+                                    <td class="py-3 px-4 text-slate-600 text-sm capitalize align-top">{{ v.color || '-' }}</td>
+                                    
+                                    <!-- Motivo -->
+                                    <td class="py-3 px-4 text-slate-600 text-sm align-top min-w-[130px]">
+                                        {{ v.motivo || '-' }}
+                                    </td>
+                                    
+                                    <!-- A la Orden De -->
+                                    <td class="py-3 px-4 text-slate-600 text-sm align-top min-w-[150px]">
+                                        {{ v.a_orden_de || '-' }}
+                                    </td>
+
+                                    <!-- Estatus -->
+                                    <td class="py-3 px-4 text-center align-top">
+                                        <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] md:text-xs font-bold px-2 py-1 rounded-md uppercase tracking-wide whitespace-nowrap">
                                             <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
                                             {{ v.estado_publico || 'Depositado' }}
                                         </span>
@@ -181,7 +238,7 @@ onMounted(() => {
                             </template>
                             <!-- Si no hay datos -->
                             <tr v-if="!vehiculos?.data?.length">
-                                <td colspan="6" class="py-10 text-center text-slate-500">No hay vehículos registrados en este momento.</td>
+                                <td colspan="9" class="py-10 text-center text-slate-500">No hay vehículos registrados en este momento.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -197,7 +254,6 @@ onMounted(() => {
                             class="min-w-[36px] h-9 flex items-center justify-center px-3 text-sm font-medium rounded-full transition-all duration-200"
                             :class="link.active ? 'bg-blue-600 text-white shadow-md shadow-blue-200' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:border-slate-300'"
                         >
-                            <!-- SOLUCIÓN: El span dentro del Link -->
                             <span v-html="link.label"></span>
                         </Link>
                         

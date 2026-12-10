@@ -13,19 +13,34 @@ class BuscadorController extends Controller
 {
     public function index()
     {
-        // 1. Traer los documentos
         $documentos = Documento::orderBy('fecha_publicacion', 'desc')->get();
 
-        // 2. Traer los vehículos paginados (50 por página) <-- ESTO FALTABA
-        $vehiculos = Vehiculo::select('placa', 'marca', 'modelo', 'anio', 'color', 'estado_publico')
-                             ->orderBy('id', 'desc')
-                             ->paginate(50);
+        $vehiculos = Vehiculo::select(
+            'placa', 
+            'serial_carroceria', 
+            'marca', 
+            'modelo', 
+            'anio', 
+            'ingreso', 
+            'color', 
+            'estado_publico', 
+            'motivo', 
+            'a_orden_de'
+        )
+        ->orderBy('id', 'desc')
+        ->paginate(50);
+
+        // CORREGIDO: Asignamos a una nueva propiedad para no romper el cast de fecha
+        $vehiculos->getCollection()->transform(function ($vehiculo) {
+            $vehiculo->ingreso_formateado = $vehiculo->ingreso ? $vehiculo->ingreso->format('d/m/Y') : null;
+            return $vehiculo;
+        });
 
         return Inertia::render('Buscador/Index', [
             'whatsapp' => Configuracion::obtener('whatsapp_fijo', ''),
             'tasaBcv' => TasaBcv::actual()?->tasa ?? 0,
             'documentos' => $documentos,
-            'vehiculos' => $vehiculos, // <-- ESTO TAMBIÉN FALTABA
+            'vehiculos' => $vehiculos,
         ]);
     }
 
@@ -61,6 +76,8 @@ class BuscadorController extends Controller
                 'color' => $vehiculo->color,
                 'ingreso' => $vehiculo->ingreso?->format('d/m/Y'),
                 'estado_publico' => $vehiculo->estado_publico,
+                'motivo' => $vehiculo->motivo,
+                'a_orden_de' => $vehiculo->a_orden_de,
             ],
             'whatsapp' => $whatsapp,
             'linkWhatsapp' => $linkWhatsapp,
