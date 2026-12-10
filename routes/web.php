@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\ConfiguracionController;
 use App\Http\Controllers\BuscadorController;
+use App\Http\Controllers\ImportarEntregadosController; // <-- NUEVO CONTROLADOR
 use Illuminate\Support\Facades\Route;
 
 // Buscador público
@@ -34,9 +35,15 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/consultar', [ConfiguracionController::class, 'consultarForm'])->name('consultar.form');
     Route::post('/consultar', [ConfiguracionController::class, 'consultar'])->name('consultar');
 
-    // Importar Excel
+    // Importar Excel (Depositados)
     Route::get('/importar', [ConfiguracionController::class, 'importarForm'])->name('importar.form');
     Route::post('/importar', [ConfiguracionController::class, 'importar'])->name('importar');
+
+    // ==========================================
+    // NUEVAS RUTAS: IMPORTAR EXCEL (ENTREGADOS)
+    // ==========================================
+    Route::get('/importar-entregados', [ImportarEntregadosController::class, 'index'])->name('importar.entregados.form');
+    Route::post('/importar-entregados', [ImportarEntregadosController::class, 'store'])->name('importar.entregados');
 });
 
 require __DIR__.'/settings.php';

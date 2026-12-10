@@ -6,6 +6,7 @@ use App\Models\Configuracion;
 use App\Models\Documento;
 use App\Models\TasaBcv;
 use App\Models\Vehiculo;
+use App\Models\VehiculoEntregado; // <-- NUEVO MODELO
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -15,8 +16,8 @@ class BuscadorController extends Controller
     {
         $documentos = Documento::orderBy('fecha_publicacion', 'desc')->get();
 
-        // AÑADIDO: numero_registro y orden ascendente (del más antiguo al más nuevo)
-        $vehiculos = Vehiculo::select(
+        // 1. Lista de DEPOSITADOS (Añadido 'expediente')
+        $depositados = Vehiculo::select(
             'numero_registro', 
             'placa', 
             'serial_carroceria', 
@@ -27,22 +28,46 @@ class BuscadorController extends Controller
             'color', 
             'estado_publico', 
             'motivo', 
-            'a_orden_de'
+            'a_orden_de',
+            'expediente' // <-- AÑADIDO
         )
-        ->orderBy('numero_registro', 'asc') // <-- Orden ascendente
-        ->paginate(50);
+        ->orderBy('numero_registro', 'asc')
+        ->paginate(50, ['*'], 'page_depositados'); // Paginación independiente
 
-        // Formatear la fecha de ingreso para que Vue la muestre bonita (dd/mm/yyyy)
-        $vehiculos->getCollection()->transform(function ($vehiculo) {
-            $vehiculo->ingreso_formateado = $vehiculo->ingreso ? $vehiculo->ingreso->format('d/m/Y') : null;
-            return $vehiculo;
+        $depositados->getCollection()->transform(function ($v) {
+            $v->ingreso_formateado = $v->ingreso ? $v->ingreso->format('d/m/Y') : null;
+            return $v;
+        });
+
+        // 2. Lista de ENTREGADOS (Nueva)
+        $entregados = VehiculoEntregado::select(
+            'numero_registro', 
+            'placa', 
+            'serial_carroceria', 
+            'marca', 
+            'modelo', 
+            'anio', 
+            'ingreso', 
+            'color', 
+            'estado_publico', 
+            'motivo', 
+            'a_orden_de',
+            'expediente' // <-- AÑADIDO
+        )
+        ->orderBy('numero_registro', 'asc')
+        ->paginate(50, ['*'], 'page_entregados'); // Paginación independiente
+
+        $entregados->getCollection()->transform(function ($v) {
+            $v->ingreso_formateado = $v->ingreso ? $v->ingreso->format('d/m/Y') : null;
+            return $v;
         });
 
         return Inertia::render('Buscador/Index', [
             'whatsapp' => Configuracion::obtener('whatsapp_fijo', ''),
             'tasaBcv' => TasaBcv::actual()?->tasa ?? 0,
             'documentos' => $documentos,
-            'vehiculos' => $vehiculos,
+            'vehiculos' => $depositados, // Mantenemos el nombre 'vehiculos' para depositados
+            'entregados' => $entregados, // Nueva prop
         ]);
     }
 
@@ -69,7 +94,7 @@ class BuscadorController extends Controller
 
         return Inertia::render('Buscador/Resultado', [
             'vehiculo' => [
-                'numero_registro' => $vehiculo->numero_registro, // Añadido por si lo quieres usar en el resultado
+                'numero_registro' => $vehiculo->numero_registro,
                 'placa' => $vehiculo->placa ?? 'S/PLACAS',
                 'serial_carroceria' => $vehiculo->serial_carroceria,
                 'marca' => $vehiculo->marca,
@@ -81,6 +106,7 @@ class BuscadorController extends Controller
                 'estado_publico' => $vehiculo->estado_publico,
                 'motivo' => $vehiculo->motivo,
                 'a_orden_de' => $vehiculo->a_orden_de,
+                'expediente' => $vehiculo->expediente, // <-- AÑADIDO
             ],
             'whatsapp' => $whatsapp,
             'linkWhatsapp' => $linkWhatsapp,

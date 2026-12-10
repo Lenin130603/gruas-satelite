@@ -51,17 +51,15 @@ onMounted(() => {
                 </p>
             </div>
             
-            <!-- Botón Toggle de Tema (SVG directo, sin librerías) -->
+            <!-- Botón Toggle de Tema -->
             <button 
                 @click="toggleTheme" 
                 class="p-2 md:p-3 rounded-xl bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700 shadow-sm transition-all"
                 title="Cambiar tema"
             >
-                <!-- Icono Sol (Modo Claro) -->
                 <svg v-if="isDark" class="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
                 </svg>
-                <!-- Icono Luna (Modo Oscuro) -->
                 <svg v-else class="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
                 </svg>
@@ -139,7 +137,7 @@ onMounted(() => {
                 </div>
             </Link>
 
-            <!-- Importar Excel -->
+            <!-- Importar Excel (Depositados) -->
             <Link href="/admin/importar" class="group bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 md:p-5 hover:border-orange-500 hover:shadow-lg transition-all">
                 <div class="flex items-start gap-3 md:gap-4">
                     <div class="bg-orange-100 dark:bg-orange-950 text-orange-600 dark:text-orange-400 rounded-lg p-2 md:p-3 group-hover:scale-110 transition-transform shrink-0">
@@ -151,6 +149,23 @@ onMounted(() => {
                         <h3 class="font-semibold text-sm md:text-base text-zinc-900 dark:text-white">Importar Excel</h3>
                         <p class="text-xs md:text-sm text-zinc-500 dark:text-zinc-400 mt-1">
                             Subir el listado actualizado de vehículos
+                        </p>
+                    </div>
+                </div>
+            </Link>
+
+            <!-- NUEVA: Importar Excel Entregados -->
+            <Link href="/admin/importar-entregados" class="group bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 md:p-5 hover:border-teal-500 hover:shadow-lg transition-all">
+                <div class="flex items-start gap-3 md:gap-4">
+                    <div class="bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 rounded-lg p-2 md:p-3 group-hover:scale-110 transition-transform shrink-0">
+                        <svg class="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="font-semibold text-sm md:text-base text-zinc-900 dark:text-white">Importar Entregados</h3>
+                        <p class="text-xs md:text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+                            Subir el listado actualizado de salidas
                         </p>
                     </div>
                 </div>
