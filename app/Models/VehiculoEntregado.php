@@ -9,7 +9,7 @@ class VehiculoEntregado extends Model
     protected $table = 'vehiculo_entregados';
 
     // AQUÍ ESTÁ EL ARREGLO COMPLETO QUE PERMITE GUARDAR LOS DATOS
-    protected $fillable = [
+       protected $fillable = [
         'numero_registro',
         'placa',
         'serial_carroceria',
@@ -18,6 +18,10 @@ class VehiculoEntregado extends Model
         'anio',
         'color',
         'ingreso',
+        'salida',          // <-- VERIFICA QUE ESTÉ
+        'quien_entrega',   // <-- VERIFICA QUE ESTÉ
+        'quien_retira',    // <-- VERIFICA QUE ESTÉ
+        'cedula',          // <-- VERIFICA QUE ESTÉ
         'motivo',
         'a_orden_de',
         'expediente',

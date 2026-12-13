@@ -9,7 +9,6 @@ defineProps<{
     tasaBcv: number;
     documentos: Array<{ id: number; titulo: string; ruta_pdf: string; fecha_publicacion: string }>;
     vehiculos: any;
-    entregados: any;
 }>();
 
 const form = useForm({
@@ -23,7 +22,6 @@ const enviar = () => {
 const flashError = computed(() => (usePage().props.flash as any)?.error ?? null);
 const pdfSeleccionado = ref<string | null>(null);
 const isClient = ref(false);
-const tabActiva = ref('depositados');
 
 onMounted(() => {
     isClient.value = true;
@@ -108,149 +106,131 @@ onMounted(() => {
         </div>
 
         <!-- ========================================== -->
-        <!-- LISTA DE VEHÍCULOS CON PESTAÑAS            -->
+        <!-- LISTA ÚNICA DE VEHÍCULOS (AGRUPADA)        -->
         <!-- ========================================== -->
-        <div class="w-full max-w-7xl mt-12 md:mt-16">
-            <div class="bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200">
+        <div class="w-full max-w-[95%] xl:max-w-7xl mt-12 md:mt-16">
+            <div class="bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200">
                 
-                <!-- TABS DE SELECCIÓN -->
-                <div class="flex border-b border-slate-200 bg-slate-50">
-                    <button 
-                        @click="tabActiva = 'depositados'"
-                        class="flex-1 py-4 text-center font-bold text-lg transition-colors"
-                        :class="tabActiva === 'depositados' ? 'bg-white text-blue-600 border-b-4 border-blue-600' : 'text-slate-500 hover:bg-slate-100'"
-                    >
-                        🚗 Vehículos Depositados
-                    </button>
-                    <button 
-                        @click="tabActiva = 'entregados'"
-                        class="flex-1 py-4 text-center font-bold text-lg transition-colors"
-                        :class="tabActiva === 'entregados' ? 'bg-white text-emerald-600 border-b-4 border-emerald-600' : 'text-slate-500 hover:bg-slate-100'"
-                    >
-                        ✅ Vehículos Entregados
-                    </button>
-                </div>
-
                 <!-- Cabecera de la tabla -->
                 <div class="p-6 bg-white border-b border-slate-200 flex flex-col md:flex-row justify-between items-center gap-4">
                     <div>
-                        <h2 class="text-2xl font-extrabold text-slate-800 tracking-tight">
-                            {{ tabActiva === 'depositados' ? 'Listado de Vehículos Depositados' : 'Listado de Vehículos Entregados' }}
-                        </h2>
-                        <p class="text-slate-500 text-sm mt-1">Consulta pública de unidades</p>
+                        <h2 class="text-2xl font-extrabold text-slate-800 tracking-tight">Listado General de Vehículos</h2>
+                        <p class="text-slate-500 text-sm mt-1">Consulta pública de unidades depositadas y entregadas</p>
                     </div>
-                    <span class="bg-blue-50 text-blue-700 border border-blue-100 text-sm font-bold px-4 py-1.5 rounded-full">
-                        Total: {{ tabActiva === 'depositados' ? (vehiculos?.total || 0) : (entregados?.total || 0) }} registros
+                    <span class="bg-blue-50 text-blue-700 border border-blue-100 text-sm font-bold px-4 py-1.5 rounded-full whitespace-nowrap">
+                        Total: {{ vehiculos?.total || 0 }} registros
                     </span>
                 </div>
 
-                <!-- Tabla -->
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse min-w-max">
-                        <thead>
-                            <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                                <th class="py-4 px-3 font-bold">N°</th>
-                                <th class="py-4 px-3 font-bold">Placa</th>
-                                <th class="py-4 px-3 font-bold">Serial Carrocería</th>
-                                <th class="py-4 px-3 font-bold">Marca / Modelo</th>
-                                <th class="py-4 px-2 font-bold text-center">Año</th>
-                                <th class="py-4 px-2 font-bold text-center">Ingreso</th>
-                                <th class="py-4 px-2 font-bold">Color</th>
-                                <th class="py-4 px-3 font-bold">Motivo</th>
-                                <th class="py-4 px-3 font-bold min-w-[130px]">A la Orden De</th>
-                                <th class="py-4 px-3 font-bold text-center">Expediente</th>
-                                <th class="py-4 px-3 font-bold text-center min-w-[100px]">Estatus</th>
+                <!-- Contenedor de la tabla SIN SCROLL HORIZONTAL -->
+                <div class="overflow-y-auto max-h-[75vh]">
+                    <table class="w-full text-left border-collapse">
+                        <!-- HEADER STICKY -->
+                        <thead class="sticky top-0 bg-slate-100 z-10 shadow-sm">
+                            <tr class="text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-300">
+                                <th class="py-4 px-4 font-extrabold w-1/5">Vehículo</th>
+                                <th class="py-4 px-4 font-extrabold w-1/6">Fechas</th>
+                                <th class="py-4 px-4 font-extrabold w-1/5">Entrega / Retiro</th>
+                                <th class="py-4 px-4 font-extrabold w-1/4">Detalles Judiciales</th>
+                                <th class="py-4 px-4 font-extrabold text-center w-auto">Estatus</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100">
-                            <template v-if="(tabActiva === 'depositados' ? vehiculos?.data : entregados?.data)">
-                                <tr v-for="(v, index) in (tabActiva === 'depositados' ? vehiculos.data : entregados.data)" :key="index" class="hover:bg-slate-50 transition-colors duration-150">
+                        
+                        <tbody class="divide-y divide-slate-200">
+                            <template v-if="vehiculos && vehiculos.data">
+                                <tr v-for="(v, index) in vehiculos.data" :key="index" class="hover:bg-blue-50/40 transition-colors duration-150 odd:bg-white even:bg-slate-50/50">
                                     
-                                    <!-- Número de Registro -->
-                                    <td class="py-3 px-3 align-top">
-                                        <span class="text-slate-600 text-xs md:text-sm font-medium">{{ v.numero_registro || '-' }}</span>
+                                    <!-- COLUMNA 1: VEHÍCULO -->
+                                    <td class="py-4 px-4 align-top">
+                                        <div class="flex items-center gap-2 mb-1">
+                                            <span class="text-slate-500 text-xs font-bold">#{{ v.numero_registro || '-' }}</span>
+                                            <span class="inline-block bg-slate-800 text-white font-mono font-bold px-2 py-0.5 rounded text-[11px] shadow-sm">
+                                                {{ v.placa || 'S/PLACAS' }}
+                                            </span>
+                                        </div>
+                                        <div class="text-sm font-bold text-slate-800">{{ v.marca || '-' }} {{ v.modelo || '-' }}</div>
+                                        <div class="text-xs text-slate-500 mt-0.5">
+                                            Serial: <span class="font-mono">{{ v.serial_carroceria || '-' }}</span>
+                                        </div>
+                                        <div class="text-xs text-slate-500 mt-0.5">
+                                            Año: {{ v.anio || '-' }} | Color: {{ v.color || '-' }}
+                                        </div>
                                     </td>
 
-                                    <!-- Placa -->
-                                    <td class="py-3 px-3 align-top">
-                                        <span class="inline-block bg-slate-100 text-slate-800 font-mono font-bold px-2 py-1 rounded border border-slate-300 text-[11px] md:text-xs whitespace-nowrap">
-                                            {{ v.placa || 'S/PLACAS' }}
+                                    <!-- COLUMNA 2: FECHAS -->
+                                    <td class="py-4 px-4 align-top">
+                                        <div class="text-xs text-slate-500 uppercase tracking-wide mb-1">Ingreso</div>
+                                        <div class="text-sm text-slate-800 font-medium mb-2">{{ v.ingreso_formateado || '-' }}</div>
+                                        
+                                        <div class="text-xs text-slate-500 uppercase tracking-wide mb-1">Salida</div>
+                                        <div class="text-sm text-slate-800 font-medium">{{ v.salida_formateada || '-' }}</div>
+                                    </td>
+
+                                    <!-- COLUMNA 3: ENTREGA / RETIRO -->
+                                    <td class="py-4 px-4 align-top">
+                                        <div v-if="v.estado_publico === 'Entregado'">
+                                            <div class="text-xs text-slate-500 uppercase tracking-wide mb-1">Entregado por</div>
+                                            <div class="text-sm text-slate-800 font-medium mb-2">{{ v.quien_entrega || '-' }}</div>
+                                            
+                                            <div class="text-xs text-slate-500 uppercase tracking-wide mb-1">Retirado por</div>
+                                            <div class="text-sm text-slate-800 font-medium">{{ v.quien_retira || '-' }}</div>
+                                            <div class="text-xs text-slate-500 mt-1">C.I: {{ v.cedula || '-' }}</div>
+                                        </div>
+                                        <div v-else class="text-sm text-slate-400 italic mt-2">
+                                            Vehículo aún en depósito
+                                        </div>
+                                    </td>
+
+                                    <!-- COLUMNA 4: DETALLES JUDICIALES -->
+                                    <td class="py-4 px-4 align-top">
+                                        <div class="text-xs text-slate-500 uppercase tracking-wide mb-1">Motivo</div>
+                                        <div class="text-sm text-slate-800 font-medium mb-2">{{ v.motivo || '-' }}</div>
+                                        
+                                        <div class="text-xs text-slate-500 uppercase tracking-wide mb-1">A la Orden De</div>
+                                        <div class="text-sm text-slate-800 font-medium">{{ v.a_orden_de || '-' }}</div>
+                                        
+                                        <div class="text-xs text-slate-500 mt-2 uppercase tracking-wide mb-1">Expediente</div>
+                                        <div class="text-sm text-slate-800 font-bold">{{ v.expediente || '-' }}</div>
+                                    </td>
+
+                                    <!-- COLUMNA 5: ESTATUS -->
+                                    <td class="py-4 px-4 text-center align-middle">
+                                        <span v-if="v.estado_publico === 'Entregado'" class="inline-flex items-center gap-1.5 bg-slate-200 text-slate-700 border border-slate-300 text-[11px] font-bold px-3 py-1.5 rounded-full shadow-sm">
+                                            <span class="w-2 h-2 bg-slate-500 rounded-full"></span>
+                                            ENTREGADO
                                         </span>
-                                    </td>
-                                    
-                                    <!-- Serial Carrocería -->
-                                    <td class="py-3 px-3 align-top">
-                                        <span class="text-slate-700 font-mono text-[11px] md:text-xs">{{ v.serial_carroceria || '-' }}</span>
-                                    </td>
-
-                                    <!-- Marca y Modelo -->
-                                    <td class="py-3 px-3 text-slate-700 text-xs align-top">
-                                        <span class="font-medium">{{ v.marca || '-' }}</span><br>
-                                        <span class="text-slate-500 text-[10px]">{{ v.modelo || '-' }}</span>
-                                    </td>
-                                    
-                                    <!-- Año -->
-                                    <td class="py-3 px-2 text-slate-600 text-xs text-center align-top">{{ v.anio || '-' }}</td>
-                                    
-                                    <!-- Ingreso (Fecha) -->
-                                    <td class="py-3 px-2 text-slate-600 text-xs text-center align-top whitespace-nowrap">
-                                       {{ v.ingreso_formateado || '-' }}
-                                    </td>
-                                    
-                                    <!-- Color -->
-                                    <td class="py-3 px-2 text-slate-600 text-xs capitalize align-top">{{ v.color || '-' }}</td>
-                                    
-                                    <!-- Motivo -->
-                                    <td class="py-3 px-3 text-slate-600 text-xs align-top">
-                                        {{ v.motivo || '-' }}
-                                    </td>
-                                    
-                                    <!-- A la Orden De -->
-                                    <td class="py-3 px-3 text-slate-600 text-xs align-top">
-                                        {{ v.a_orden_de || '-' }}
-                                    </td>
-
-                                    <!-- Expediente -->
-                                    <td class="py-3 px-3 text-slate-600 text-xs text-center align-top">
-                                        {{ v.expediente || '-' }}
-                                    </td>
-
-                                    <!-- Estatus -->
-                                    <td class="py-3 px-3 text-center align-top">
-                                        <span v-if="v.estado_publico === 'Entregado' || tabActiva === 'entregados'" class="inline-flex items-center justify-center gap-1.5 bg-slate-100 text-slate-600 border border-slate-300 text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wide whitespace-nowrap">
-                                            <span class="w-1.5 h-1.5 bg-slate-400 rounded-full"></span>
-                                            Entregado
-                                        </span>
-                                        <span v-else class="inline-flex items-center justify-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wide whitespace-nowrap">
-                                            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
-                                            Depositado
+                                        <span v-else class="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-bold px-3 py-1.5 rounded-full shadow-sm">
+                                            <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+                                            DEPOSITADO
                                         </span>
                                     </td>
                                 </tr>
                             </template>
                             <!-- Si no hay datos -->
-                            <tr v-if="!(tabActiva === 'depositados' ? vehiculos?.data?.length : entregados?.data?.length)">
-                                <td colspan="11" class="py-10 text-center text-slate-500">No hay vehículos registrados en este listado.</td>
+                            <tr v-if="!vehiculos?.data?.length">
+                                <td colspan="5" class="py-12 text-center text-slate-500 text-lg font-medium">
+                                    No hay vehículos registrados en este momento.
+                                </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
 
                 <!-- Paginación -->
-                <div class="p-5 bg-white border-t border-slate-200 flex flex-wrap justify-center gap-1.5">
-                    <template v-for="(link, i) in (tabActiva === 'depositados' ? vehiculos?.links : entregados?.links)" :key="i">
+                <div class="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-center gap-1.5">
+                    <template v-for="(link, i) in vehiculos?.links" :key="i">
                         <Link 
                             v-if="link.url" 
                             :href="link.url" 
-                            class="min-w-[36px] h-9 flex items-center justify-center px-3 text-sm font-medium rounded-full transition-all duration-200"
-                            :class="link.active ? 'bg-blue-600 text-white shadow-md shadow-blue-200' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:border-slate-300'"
+                            class="min-w-[36px] h-9 flex items-center justify-center px-3 text-sm font-semibold rounded-lg transition-all duration-200"
+                            :class="link.active ? 'bg-blue-600 text-white shadow-md shadow-blue-200' : 'bg-white text-slate-600 border border-slate-300 hover:bg-slate-100'"
                             preserve-scroll
                         >
                             <span v-html="link.label"></span>
                         </Link>
                         <span 
                             v-else 
-                            class="min-w-[36px] h-9 flex items-center justify-center px-3 text-sm font-medium rounded-full bg-slate-50 text-slate-400 cursor-not-allowed border border-transparent"
+                            class="min-w-[36px] h-9 flex items-center justify-center px-3 text-sm font-semibold rounded-lg bg-slate-100 text-slate-400 cursor-not-allowed border border-transparent"
                             v-html="link.label"
                         ></span>
                     </template>

@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Imports\VehiculosEntregadosImport;
 use Maatwebsite\Excel\Facades\Excel;
 use Inertia\Inertia;
+use Illuminate\Support\Facades\DB; // <-- IMPORTANTE
 
 class ImportarEntregadosController extends Controller
 {
@@ -21,13 +22,18 @@ class ImportarEntregadosController extends Controller
         ]);
 
         try {
-            // Limpiamos la tabla antes de importar para no duplicar
-            \App\Models\VehiculoEntregado::truncate(); 
-            
-            Excel::import(new VehiculosEntregadosImport, $request->file('archivo'));
+            // Iniciamos una transacción segura
+            DB::transaction(function () use ($request) {
+                // Limpiamos la tabla (con delete para que pueda revertirse si falla)
+                \App\Models\VehiculoEntregado::query()->delete(); 
+                
+                // Importamos el archivo
+                Excel::import(new VehiculosEntregadosImport, $request->file('archivo'));
+            });
 
             return back()->with('success', 'Listado de entregados importado correctamente.');
         } catch (\Exception $e) {
+            // Si hay un error, se deshace el borrado y te muestra el mensaje exacto
             return back()->with('error', 'Error al importar: ' . $e->getMessage());
         }
     }

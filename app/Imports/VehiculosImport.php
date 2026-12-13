@@ -1,14 +1,35 @@
 <?php
 
-namespace App\Imports;
+namespace App\Models;
 
-use Maatwebsite\Excel\Concerns\ToArray;
+use Illuminate\Database\Eloquent\Model;
 
-class VehiculosImport implements ToArray
+class VehiculoEntregado extends Model
 {
-    public function array(array $array): void
-    {
-        // Esta clase solo sirve para que Excel::toArray() funcione.
-        // No procesamos nada aquí porque la lógica está en el comando.
-    }
+    protected $table = 'vehiculo_entregados';
+
+    protected $fillable = [
+        'numero_registro',
+        'placa',
+        'serial_carroceria',
+        'marca',
+        'modelo',
+        'anio',
+        'color',
+        'ingreso',
+        'salida',          // <-- Verifica que esté aquí
+        'quien_entrega',   
+        'quien_retira',    
+        'cedula',          
+        'motivo',
+        'a_orden_de',
+        'expediente',
+        'estado_publico',
+    ];
+
+    protected $casts = [
+        'ingreso' => 'datetime',
+        'salida' => 'datetime', // <-- ¡ESTA ES LA LÍNEA QUE FALTABA!
+        'anio' => 'integer',
+    ];
 }

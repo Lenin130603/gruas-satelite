@@ -10,6 +10,7 @@ use App\Models\TasaBcv;
 use App\Models\Vehiculo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class ConfiguracionController extends Controller
@@ -27,7 +28,6 @@ class ConfiguracionController extends Controller
     }
 
     // ─────────────────────────── WHATSAPP ───────────────────────────
-
     public function whatsappForm()
     {
         return Inertia::render('Admin/Whatsapp', [
@@ -48,7 +48,6 @@ class ConfiguracionController extends Controller
     }
 
     // ─────────────────────────── TASA BCV ───────────────────────────
-
     public function tasaBcvForm()
     {
         $tasa = TasaBcv::actual();
@@ -91,7 +90,6 @@ class ConfiguracionController extends Controller
     }
 
     // ─────────────────────────── CONSULTAR ───────────────────────────
-
     public function consultarForm()
     {
         return Inertia::render('Admin/Consultar');
@@ -161,15 +159,28 @@ class ConfiguracionController extends Controller
 
         $archivoOriginal = $request->file('archivo');
         $nombreArchivo = 'vehiculos_import_' . now()->format('Y_m_d_His') . '.xlsx';
-
-        $archivoOriginal->storeAs('', $nombreArchivo, 'local');
+        
+        // 🔥 CORRECCIÓN AQUÍ: Movemos el archivo directamente a storage/app/ (donde el comando lo busca)
+        $archivoOriginal->move(storage_path('app'), $nombreArchivo);
 
         try {
-            Artisan::call('vehiculos:importar', ['archivo' => $nombreArchivo]);
+            DB::transaction(function () use ($nombreArchivo) {
+                // 1. Borramos de forma segura (se puede revertir)
+                Vehiculo::query()->delete(); 
+                
+                // 2. Ejecutamos el comando
+                $exitCode = Artisan::call('vehiculos:importar', ['archivo' => $nombreArchivo]);
+                
+                // 3. Si el comando devuelve error (1), lanzamos una excepción para que se revierta el borrado
+                if ($exitCode !== 0) {
+                    throw new \Exception('El comando de Artisan falló al leer el Excel. Revisa los logs.');
+                }
+            });
+
             $salida = Artisan::output();
 
             return redirect()->route('admin.importar.form')
-                ->with('success', 'Importación completada.')
+                ->with('success', 'Importación completada. Los registros antiguos han sido reemplazados.')
                 ->with('salida', $salida);
         } catch (\Throwable $e) {
             return redirect()->route('admin.importar.form')

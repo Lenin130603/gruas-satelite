@@ -3,64 +3,78 @@
 namespace App\Imports;
 
 use App\Models\VehiculoEntregado;
-use App\Models\Vehiculo; // <-- IMPORTAMOS EL MODELO DE DEPOSITADOS
+use App\Models\Vehiculo;
 use Illuminate\Database\Eloquent\Model;
 use Maatwebsite\Excel\Concerns\ToModel;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
+use Maatwebsite\Excel\Concerns\WithStartRow;
 use Carbon\Carbon;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 
-class VehiculosEntregadosImport implements ToModel, WithHeadingRow
+class VehiculosEntregadosImport implements ToModel, WithStartRow
 {
-    public function headingRow(): int
+    // Los datos comienzan en la fila 4 (Fila 1: Título, Fila 2: Vacía, Fila 3: Encabezados)
+    public function startRow(): int
     {
-        return 2; 
+        return 4; 
     }
 
     public function model(array $row): ?Model
     {
-        // 1. Lógica para convertir la fecha correctamente
-        $fechaIngreso = null;
-        if (isset($row['ingreso']) && $row['ingreso']) {
-            try {
-                if (is_numeric($row['ingreso'])) {
-                    $fechaIngreso = Date::excelToDateTimeObject($row['ingreso'])->format('Y-m-d H:i:s');
-                } else {
-                    $fechaIngreso = Carbon::parse($row['ingreso'])->format('Y-m-d H:i:s');
-                }
-            } catch (\Exception $e) {
-                $fechaIngreso = null; 
-            }
+        // Leemos por la posición exacta de la columna según tu Excel
+        $n = $row[0] ?? null;
+        $marca = $row[1] ?? null;
+        $modelo = $row[2] ?? null;
+        $placa = $row[3] ?? null;
+        $serial = $row[4] ?? null;
+        $ingreso = $row[5] ?? null;
+        $salida = $row[6] ?? null;
+        $quien_entrega = $row[7] ?? null;
+        $quien_retira = $row[8] ?? null;
+        $cedula = $row[9] ?? null;
+
+        // Si la fila está vacía, la ignoramos
+        if (empty($n) && empty($placa) && empty($serial)) {
+            return null;
         }
 
-        // 2. MAGIA: Buscar el expediente en la base de datos de depositados
-        $expediente = $row['expediente'] ?? null;
-        
-        // Si el Excel no trae expediente, lo buscamos en la base de datos
-        if (empty($expediente)) {
-            $vehiculoDepositado = Vehiculo::where('serial_carroceria', $row['serial_carroceria'])
-                                          ->orWhere('numero_registro', $row['n'] ?? $row['n_'])
-                                          ->first();
-            
-            if ($vehiculoDepositado && $vehiculoDepositado->expediente) {
-                $expediente = $vehiculoDepositado->expediente;
-            }
-        }
+        // Convertir fechas
+        $fechaIngreso = $this->parseFecha($ingreso);
+        $fechaSalida = $this->parseFecha($salida);
 
-        // 3. Guardamos el registro
+        // Buscar el expediente/motivo original en depositados si es necesario
+        $vehiculoOriginal = null;
+        if ($serial) $vehiculoOriginal = Vehiculo::where('serial_carroceria', $serial)->first();
+        if (!$vehiculoOriginal && $placa) $vehiculoOriginal = Vehiculo::where('placa', $placa)->first();
+
         return new VehiculoEntregado([
-            'numero_registro'   => $row['n'] ?? $row['n_'] ?? null,
-            'placa'             => $row['placas'] ?? null,
-            'serial_carroceria' => $row['serial_carroceria'] ?? null,
-            'marca'             => $row['marca'] ?? null,
-            'modelo'            => $row['modelo'] ?? null,
-            'anio'              => $row['ano'] ?? null, 
-            'color'             => $row['color'] ?? null,
+            'numero_registro'   => $n,
+            'marca'             => $marca,
+            'modelo'            => $modelo,
+            'placa'             => $placa,
+            'serial_carroceria' => $serial,
             'ingreso'           => $fechaIngreso, 
-            'motivo'            => $row['motivo'] ?? null,
-            'a_orden_de'        => $row['a_la_orden_de'] ?? null,
-            'expediente'        => $expediente, // <-- Asignamos el expediente encontrado o el del Excel
+            'salida'            => $fechaSalida,
+            'quien_entrega'     => $quien_entrega,
+            'quien_retira'      => $quien_retira,
+            'cedula'            => $cedula,
+            
+            // Estos se buscan en la base de datos
+            'anio'              => $vehiculoOriginal?->anio,
+            'color'             => $vehiculoOriginal?->color,
+            'motivo'            => $vehiculoOriginal?->motivo,
+            'a_orden_de'        => $vehiculoOriginal?->a_orden_de,
+            'expediente'        => $vehiculoOriginal?->expediente,
+            
             'estado_publico'    => 'Entregado',
         ]);
+    }
+
+    private function parseFecha($valor): ?string
+    {
+        if (empty($valor)) return null;
+        if (is_numeric($valor)) {
+            try { return Date::excelToDateTimeObject($valor)->format('Y-m-d H:i:s'); } catch (\Throwable $e) { return null; }
+        }
+        try { return Carbon::parse($valor)->format('Y-m-d H:i:s'); } catch (\Throwable $e) { return null; }
     }
 }
